@@ -1366,6 +1366,13 @@ static void controlReceiveThreadFunc(void* context) {
             if (needsAsyncCallback(ctlHdr->type)) {
                 queueAsyncCallback(ctlHdr, packetLength);
             }
+            else if (IS_SUNSHINE() && (unsigned short)ctlHdr->type == 0x5515) {
+                // Foundation Sunshine DualSense output extension, sent only after our SDP offer
+                if (ListenerCallbacks.ds5Output != NULL && packetLength > (int)sizeof(*ctlHdr)) {
+                    ListenerCallbacks.ds5Output((const unsigned char*)(ctlHdr + 1),
+                                                packetLength - (int)sizeof(*ctlHdr));
+                }
+            }
             else if (ctlHdr->type == packetTypes[IDX_CLIPBOARD]) {
                 // Sunshine Foundation clipboard sync (0x5508). The payload is
                 // opaque to common-c and is valid only for this callback call.

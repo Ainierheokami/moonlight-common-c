@@ -299,6 +299,17 @@ static PSDP_OPTION getAttributesList(char*urlSafeAddr) {
             EncryptionFeaturesEnabled |= SS_ENC_AUDIO;
         }
 
+        // DualSense output extension (Foundation Sunshine); other hosts ignore the attribute
+        if (StreamConfig.offerDs5Output) {
+            err |= addAttributeString(&optionHead, "x-ml-general.ds5Extensions", "output=1");
+        }
+
+        // The microphone is encrypted whenever the host can decrypt it
+        if (MicPortNumber != 0 && (EncryptionFeaturesSupported & SS_ENC_MIC)) {
+            EncryptionFeaturesEnabled |= SS_ENC_MIC;
+            MicEncryptionEnabled = true;
+        }
+
         snprintf(payloadStr, sizeof(payloadStr), "%u", EncryptionFeaturesEnabled);
         err |= addAttributeString(&optionHead, "x-ss-general.encryptionEnabled", payloadStr);
 

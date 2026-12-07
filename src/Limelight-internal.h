@@ -36,6 +36,12 @@ extern bool ReferenceFrameInvalidationSupported;
 extern uint16_t RtspPortNumber;
 extern uint16_t ControlPortNumber;
 extern uint16_t AudioPortNumber;
+extern uint16_t MicSdpPortNumber;
+extern uint16_t MicPortNumber;
+extern bool MicEncryptionEnabled;
+void resetMicrophoneStream(void);
+void parseMicrophoneSdp(const char* sdp);
+void stopMicrophoneStream(void);
 extern uint16_t VideoPortNumber;
 
 extern SS_PING AudioPingPayload;
@@ -48,6 +54,7 @@ extern uint32_t SunshineFeatureFlags;
 #define SS_ENC_CONTROL_V2 0x01
 #define SS_ENC_VIDEO 0x02
 #define SS_ENC_AUDIO 0x04
+#define SS_ENC_MIC 0x08
 
 extern uint32_t EncryptionFeaturesSupported;
 extern uint32_t EncryptionFeaturesRequested;

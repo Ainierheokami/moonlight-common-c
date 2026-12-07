@@ -1146,6 +1146,9 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
             SunshineFeatureFlags = 0;
         }
 
+        // Foundation Sunshine announces a microphone stream as a second audio media line
+        parseMicrophoneSdp(response.payload);
+
         // Look for the Sunshine encryption flags in the SDP attributes
         if (!parseSdpAttributeToUInt(response.payload, "x-ss-general.encryptionSupported", &EncryptionFeaturesSupported)) {
             EncryptionFeaturesSupported = 0;
@@ -1328,6 +1331,29 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
         }
 
         freeMessage(&response);
+    }
+
+    // Microphone (Foundation Sunshine): set up only when the host announced it and the client
+    // wants it. A refusal is not fatal: the stream simply runs without a microphone.
+    if (MicSdpPortNumber != 0 && IS_SUNSHINE() && StreamConfig.enableMicrophone) {
+        RTSP_MESSAGE response;
+        int error = -1;
+
+        if (!setupStream(&response, "streamid=mic/0/0", &error)) {
+            Limelog("RTSP SETUP streamid=mic request failed: %d\n", error);
+        }
+        else {
+            if (response.message.response.statusCode == 200) {
+                if (!parseServerPortFromTransport(&response, &MicPortNumber)) {
+                    MicPortNumber = MicSdpPortNumber;
+                }
+                Limelog("Microphone port: %u\n", MicPortNumber);
+            }
+            else {
+                Limelog("RTSP SETUP streamid=mic request failed: %d\n", response.message.response.statusCode);
+            }
+            freeMessage(&response);
+        }
     }
 
     {

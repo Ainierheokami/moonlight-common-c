@@ -100,6 +100,13 @@ typedef struct _STREAM_CONFIGURATION {
     // in /launch and /resume requests.
     char remoteInputAesKey[16];
     char remoteInputAesIv[16];
+
+    // Foundation Sunshine: ask for the host's microphone stream when the host offers one.
+    // Microphone audio is then sent with LiSendMicrophoneOpusData().
+    bool enableMicrophone;
+
+    // Foundation Sunshine: offer the DualSense output extension (0x5515, see ds5Output).
+    bool offerDs5Output;
 } STREAM_CONFIGURATION, *PSTREAM_CONFIGURATION;
 
 // Use this function to zero the stream configuration when allocated on the stack or heap
@@ -488,6 +495,12 @@ typedef void(*ConnListenerSetControllerLED)(uint16_t controllerNumber, uint8_t r
 // clients must copy it before returning and defer blocking/UI work to another thread.
 typedef void(*ConnListenerClipboardData)(const char* data, int length);
 
+// This callback is invoked when Foundation Sunshine forwards DualSense output (control message
+// 0x5515: player LEDs, mute LED, volumes, lightbar brightness) for a controller. It is only sent
+// when STREAM_CONFIGURATION.offerDs5Output was set. The 16-byte body is passed as received and is
+// valid only for the duration of the call. May be NULL.
+typedef void(*ConnListenerDs5Output)(const unsigned char* body, int length);
+
 typedef struct _CONNECTION_LISTENER_CALLBACKS {
     ConnListenerStageStarting stageStarting;
     ConnListenerStageComplete stageComplete;
@@ -503,6 +516,7 @@ typedef struct _CONNECTION_LISTENER_CALLBACKS {
     ConnListenerSetControllerLED setControllerLED;
     ConnListenerSetAdaptiveTriggers setAdaptiveTriggers;
     ConnListenerClipboardData clipboardData;
+    ConnListenerDs5Output ds5Output;
 } CONNECTION_LISTENER_CALLBACKS, *PCONNECTION_LISTENER_CALLBACKS;
 
 // Use this function to zero the connection callbacks when allocated on the stack or heap
@@ -870,6 +884,12 @@ int LiSendHighResHScrollEvent(short scrollAmount);
 // This function returns a time in microseconds with an implementation-defined epoch.
 // It should only ever be compared with the return value from a previous call to itself.
 uint64_t LiGetMicroseconds(void);
+
+// Foundation Sunshine microphone. LiHasMicrophoneStream() is true once the host accepted the
+// microphone stream for this connection. LiSendMicrophoneOpusData() sends one Opus frame
+// (mono, 48 kHz, 20 ms) and returns 0 on success. Both may be called from any thread.
+bool LiHasMicrophoneStream(void);
+int LiSendMicrophoneOpusData(const unsigned char* opusData, int length);
 
 // This function returns a time in milliseconds with an implementation-defined epoch.
 // It should only ever be compared with the return value from a previous call to itself.
