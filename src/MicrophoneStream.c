@@ -26,8 +26,14 @@ uint16_t MicSdpPortNumber;
 uint16_t MicPortNumber;
 bool MicEncryptionEnabled;
 
-static PLT_MUTEX micLock;
-static bool micLockReady;
+// Initialized statically, not with PltCreateMutex(): it outlives connections, because the client's
+// capture thread may still be sending while one ends, and cleanupPlatform() asserts (in debug
+// builds) that every created mutex was deleted by then.
+#ifdef LC_WINDOWS
+static PLT_MUTEX micLock = SRWLOCK_INIT;
+#else
+static PLT_MUTEX micLock = PTHREAD_MUTEX_INITIALIZER;
+#endif
 static bool micOpen;
 static SOCKET micSocket = INVALID_SOCKET;
 static LC_SOCKADDR micAddr;
@@ -51,12 +57,6 @@ static uint16_t toLe16(uint16_t v) {
 }
 
 void resetMicrophoneStream(void) {
-    if (!micLockReady) {
-        if (PltCreateMutex(&micLock) != 0) {
-            return;
-        }
-        micLockReady = true;
-    }
     PltLockMutex(&micLock);
     MicSdpPortNumber = 0;
     MicPortNumber = 0;
@@ -124,9 +124,6 @@ static bool openMicrophoneLocked(void) {
 }
 
 void stopMicrophoneStream(void) {
-    if (!micLockReady) {
-        return;
-    }
     PltLockMutex(&micLock);
     closeMicrophoneLocked();
     MicPortNumber = 0;
@@ -143,7 +140,7 @@ int LiSendMicrophoneOpusData(const unsigned char* opusData, int length) {
     int payloadLength = length;
     int ret;
 
-    if (opusData == NULL || length <= 0 || length > MIC_MAX_OPUS_BYTES || !micLockReady) {
+    if (opusData == NULL || length <= 0 || length > MIC_MAX_OPUS_BYTES) {
         return -1;
     }
 
