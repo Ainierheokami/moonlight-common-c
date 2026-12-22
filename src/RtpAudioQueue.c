@@ -202,10 +202,9 @@ static PRTPA_FEC_BLOCK getFecBlockForRtpPacket(PRTP_AUDIO_QUEUE queue, PRTP_PACK
     validateFecBlockState(queue);
 
     if (packet->packetType == RTP_PAYLOAD_TYPE_AUDIO) {
-        if (length < sizeof(RTP_PACKET)) {
+        if (length <= sizeof(RTP_PACKET)) {
             queue->stats.packetCountInvalid++;
             Limelog("RTP audio data packet too small: %u\n", length);
-            LC_ASSERT_VT(false);
             return NULL;
         }
 
@@ -240,10 +239,9 @@ static PRTPA_FEC_BLOCK getFecBlockForRtpPacket(PRTP_AUDIO_QUEUE queue, PRTP_PACK
     else if (packet->packetType == RTP_PAYLOAD_TYPE_FEC) {
         PAUDIO_FEC_HEADER fecHeader = (PAUDIO_FEC_HEADER)(packet + 1);
 
-        if (length < sizeof(RTP_PACKET) + sizeof(AUDIO_FEC_HEADER)) {
+        if (length <= sizeof(RTP_PACKET) + sizeof(AUDIO_FEC_HEADER)) {
             queue->stats.packetCountFecInvalid++;
             Limelog("RTP audio FEC packet too small: %u\n", length);
-            LC_ASSERT_VT(false);
             return NULL;
         }
 
