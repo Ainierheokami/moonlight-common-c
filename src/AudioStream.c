@@ -149,10 +149,27 @@ static bool queuePacketToLbq(PQUEUED_AUDIO_PACKET* packet) {
             *packet = NULL;
         }
         else if (err == LBQ_BOUND_EXCEEDED) {
-            Limelog("Audio packet queue overflow\n");
+            // The audio queue is full, which means the decoder stalled for a while.
+            // Drop the oldest packets but keep the newest ~40 ms, so playback resumes
+            // right away instead of after another gap from flushing the whole queue.
+            int keep = 40 / (AudioPacketDuration > 0 ? AudioPacketDuration : 5);
+            int dropped = 0;
+            void* oldest;
 
-            // The audio queue is full, so free all existing items and try again
-            freePacketList(LbqFlushQueueItems(&packetQueue));
+            if (keep < 1) {
+                keep = 1;
+            }
+            while (LbqGetItemCount(&packetQueue) > keep &&
+                   LbqPollQueueElement(&packetQueue, &oldest) == LBQ_SUCCESS) {
+                free(oldest);
+                dropped++;
+            }
+            if (dropped == 0) {
+                // Nothing could be polled (e.g. the queue is shutting down): flush as before
+                freePacketList(LbqFlushQueueItems(&packetQueue));
+            }
+
+            Limelog("Audio packet queue overflow: dropped %d oldest packets\n", dropped);
         }
     } while (err == LBQ_BOUND_EXCEEDED);
 
